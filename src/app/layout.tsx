@@ -31,9 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Sidebar />
         <MobileHeader />
         <div className="lg:pl-58">
+          {/* tabIndex -1 lets the skip link move keyboard focus here, not just scroll. */}
           <main
             id="main"
-            className="mx-auto max-w-240 px-5 pt-6 pb-32 sm:px-8 lg:px-12 lg:pt-14 lg:pb-16"
+            tabIndex={-1}
+            className="mx-auto max-w-240 px-5 pt-6 pb-32 focus:outline-none sm:px-8 lg:px-12 lg:pt-14 lg:pb-16"
           >
             {children}
           </main>
