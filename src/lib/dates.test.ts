@@ -8,16 +8,32 @@ import {
   toDateKey,
 } from "./dates";
 
+// Vitest runs this file once west and once east of UTC (see vitest.config.mts).
+const isWestOfUtc = new Date(2026, 10, 30).getTimezoneOffset() > 0;
+
+describe("test environment", () => {
+  it("runs in a time zone other than UTC", () => {
+    expect(new Date(2026, 10, 30).getTimezoneOffset()).not.toBe(0);
+  });
+});
+
 describe("toDateKey", () => {
   it("formats a date as YYYY-MM-DD with zero padding", () => {
     expect(toDateKey(new Date(2026, 0, 5, 12))).toBe("2026-01-05");
   });
 
+  it("pads years below 1000 to four digits", () => {
+    const date = new Date(0);
+    date.setFullYear(50, 0, 1);
+    expect(toDateKey(date)).toBe("0050-01-01");
+  });
+
   it("uses the local calendar day, not the UTC day", () => {
-    // 22:30 in São Paulo (UTC-3) is already the next day in UTC.
-    const lateEvening = new Date(2026, 10, 30, 22, 30);
-    expect(lateEvening.toISOString().slice(0, 10)).toBe("2026-12-01");
-    expect(toDateKey(lateEvening)).toBe("2026-11-30");
+    // An instant whose UTC day differs from its local day: late evening west
+    // of UTC (next day in UTC), early morning east of it (previous day).
+    const instant = new Date(2026, 10, 30, isWestOfUtc ? 22 : 2, 30);
+    expect(instant.toISOString().slice(0, 10)).not.toBe("2026-11-30");
+    expect(toDateKey(instant)).toBe("2026-11-30");
   });
 });
 
@@ -33,10 +49,14 @@ describe("parseDateKey", () => {
   it("round-trips with toDateKey", () => {
     expect(toDateKey(parseDateKey("2028-02-29"))).toBe("2028-02-29");
   });
+
+  it("keeps years below 100 instead of mapping them to the 1900s", () => {
+    expect(parseDateKey("0050-01-01").getFullYear()).toBe(50);
+  });
 });
 
 describe("isDateKey", () => {
-  it.each(["2026-11-30", "2028-02-29", "1999-12-31"])("accepts %s", (value) => {
+  it.each(["2026-11-30", "2028-02-29", "1999-12-31", "0050-01-01"])("accepts %s", (value) => {
     expect(isDateKey(value)).toBe(true);
   });
 
@@ -77,6 +97,10 @@ describe("addDays", () => {
   it("returns the same day for zero", () => {
     expect(addDays("2026-11-30", 0)).toBe("2026-11-30");
   });
+
+  it("keeps years below 100", () => {
+    expect(addDays("0050-01-01", 1)).toBe("0050-01-02");
+  });
 });
 
 describe("formatLongDate", () => {
@@ -84,6 +108,13 @@ describe("formatLongDate", () => {
     expect(formatLongDate("2026-11-30")).toBe("Monday, November 30");
     expect(formatLongDate("2027-01-01")).toBe("Friday, January 1");
   });
+
+  it.each(["garbage", "2026-02-30", ""])(
+    "returns an invalid key %j unchanged instead of throwing",
+    (value) => {
+      expect(formatLongDate(value)).toBe(value);
+    },
+  );
 });
 
 describe("getGreeting", () => {

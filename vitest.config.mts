@@ -1,16 +1,24 @@
 import { defineConfig } from "vitest/config";
 
-// Run tests in a non-UTC time zone so that any accidental use of UTC-based
-// date helpers (e.g. `toISOString()`) shows up as a failing test instead of
-// a bug that only appears late in the evening for real users.
-process.env.TZ = "America/Sao_Paulo";
+// Every test runs twice: once in a time zone behind UTC and once ahead of it.
+// Date bugs such as using `toISOString()` to get a calendar day only show up
+// for part of the day, and on a different part depending on the side of UTC
+// (late evening west of UTC, early morning and local midnight east of it).
+const TIME_ZONES = ["America/Sao_Paulo", "Asia/Tokyo"];
 
 export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
   test: {
-    environment: "node",
-    include: ["src/**/*.test.ts"],
+    projects: TIME_ZONES.map((timeZone) => ({
+      extends: true,
+      test: {
+        name: timeZone,
+        environment: "node",
+        include: ["src/**/*.test.{ts,tsx}"],
+        env: { TZ: timeZone },
+      },
+    })),
   },
 });

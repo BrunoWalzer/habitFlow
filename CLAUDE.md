@@ -18,7 +18,8 @@ The approved architecture and milestones are in `docs/plan.md`.
 - No `any`. Business logic goes in `src/lib` as pure functions with tests next to them
   (`*.test.ts`); components stay thin.
 - Calendar days are `DateKey` strings (`YYYY-MM-DD`, local time) from `src/lib/dates.ts`.
-  Never use `toISOString()` to get a day. Tests run in `America/Sao_Paulo` to catch this.
+  Never use `toISOString()` to get a day. Every test runs twice, in `America/Sao_Paulo`
+  (behind UTC) and `Asia/Tokyo` (ahead of it), so UTC-day bugs fail in at least one.
 - Anything that depends on "now" or on LocalStorage renders on the client only
   (`useSyncExternalStore` with a server snapshot of `null`); render a placeholder until then.
 - Semantic HTML and accessible names on every control; keep visible focus styles.
