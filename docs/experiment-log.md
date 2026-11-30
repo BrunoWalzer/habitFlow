@@ -76,12 +76,39 @@ Planned: M1 = A, M2 = B, M3 = A, M4 = B, M5 = decided after comparing.
   - Design tokens, layout shell (desktop sidebar, mobile top bar and tab bar, skip link),
     Today page layout with a client-only date header, placeholder Habits and Progress pages.
   - `src/lib/dates.ts` (local-time `DateKey` helpers, greeting) and nav helpers, with 35 tests.
-    Tests run in `America/Sao_Paulo` so a UTC date bug would fail them.
+    Tests ran in `America/Sao_Paulo` only (see review finding 2).
   - GitHub Actions CI (lint, typecheck, test, build), PR template, `CLAUDE.md`, `docs/plan.md`.
 - **Corrections needed during implementation:**
   - `vitest@5` refused to install next to the scaffold's `@types/node@^20`; fixed by aligning
     `@types/node` with the Node 22 runtime instead of forcing the install.
   - Headless Edge screenshots looked cut off on mobile; measured the viewport (492 px minimum,
     not an app bug) and re-checked inside a 390 px iframe.
-- **Human intervention:** pending (PR review with `/code-review`).
-- **Result:** pending.
+- **Review (`/code-review 1 --comment`, typed by the human):**
+  - 10 findings, all labelled nits, none blocking, posted as inline PR comments.
+  - It could not run `gh pr diff` (the session started before `gh` was on PATH), so it
+    reviewed `git diff main...HEAD` on the checked-out branch, said so, confirmed the branch
+    matched the PR head, and posted with `gh`'s full path. It degraded transparently.
+  - Most findings were *latent*: correct today, but would break in a later milestone.
+
+  | # | Finding | Verified how | Verdict |
+  |---|---|---|---|
+  | 1 | `usePathname` in layout without `Suspense` breaks builds once a dynamic route exists | Added a temporary `/probe/[id]`: build failed without the fix, passed with it | Real (latent) |
+  | 2 | Tests only in São Paulo miss UTC bugs east of UTC | Planted `toISOString()` in `addDays`: 35/35 still passed. With Tokyo added: 5 failures | Real, test gap |
+  | 3 | Years 0–99 map to the 1900s | New failing tests, then fix | Real, edge case |
+  | 4 | `formatLongDate` throws on invalid keys | New failing tests; also found Feb 30 silently showed "March 2" | Real; reviewer missed the rollover half |
+  | 5 | No `<h1>` before hydration | Read server HTML | Real (a11y) |
+  | 6 | Skip link target not focusable | Code reading | Real (a11y, browser-dependent) |
+  | 7 | Pure logic outside `src/lib`, against `CLAUDE.md` | Code reading | Real (convention) |
+  | 8 | CI cancels runs on `main` too | Code reading | Real (latent) |
+  | 9 | `*.test.tsx` silently excluded | Code reading | Real (latent) |
+  | 10 | `viewport-fit=cover` without safe-area padding | Code reading; took the simpler fix offered | Real (mobile) |
+
+  - **Quality:** 10/10 valid, 0 false positives. Severity calibration was right: nothing
+    here would have broken the app today. Several findings applied the project's own
+    `CLAUDE.md` rules and bundled Next docs, so the review read the repository's context.
+- **Corrections:** 6 commits on the same PR, one per theme, each referencing the review.
+  Tests went from 35 to 86 (43 tests × 2 time zones).
+- **Human intervention:** 3 actions (typed `/code-review`, told Claude to fix all 10, will
+  merge). The human did not triage findings individually; Claude verified each one before
+  fixing.
+- **Result:** pending human merge.
