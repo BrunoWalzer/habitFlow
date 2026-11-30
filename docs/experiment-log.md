@@ -58,8 +58,13 @@ Planned: M1 = A, M2 = B, M3 = A, M4 = B, M5 = decided after comparing.
     `%LOCALAPPDATA%\Programs\gh` and added it to the user PATH.
   - The GitHub MCP connector in the session failed to authenticate; `gh` is used instead.
 - **Corrections needed:** none.
-- **Human intervention:** `gh auth login` must be run by the human (interactive browser login).
-- **Result:** local tooling ready; GitHub access pending login.
+- **Human intervention:**
+  - The human ran `gh auth login` (interactive browser login).
+  - The repo `BrunoWalzer/habitFlow` already existed with one README commit, so a new
+    `habitflow` could not be created (GitHub names ignore case). Claude stopped and asked; the
+    human chose to overwrite it. Claude force-pushed the scaffold to `main` once, with
+    `--force-with-lease` pinned to the commit it had inspected.
+- **Result:** tooling and repository ready; `main` holds only the scaffold commit.
 
 ### 1. Milestone 1, project foundation: 2026-11-30
 
