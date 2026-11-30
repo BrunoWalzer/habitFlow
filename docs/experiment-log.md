@@ -1,0 +1,82 @@
+# Experiment log: Claude Code workflows on HabitFlow
+
+Goal: compare how `/code-review`, `/ship` and the hosted Claude GitHub integrations take part
+in a real pull request workflow, and how much human intervention each one needs.
+
+## What is available on Claude Pro
+
+Checked on 2026-11-30 against the Claude Code docs
+([Code Review](https://code.claude.com/docs/en/code-review),
+[GitHub Actions](https://code.claude.com/docs/en/github-actions)).
+
+Local commands run inside a Claude Code session on your machine and use your subscription.
+Hosted integrations run on GitHub's side. They are different products.
+
+| Capability | Kind | On Pro? | Notes |
+|---|---|---|---|
+| `/code-review` | Local command | Yes | Reviews the local diff, a branch or a PR number. `--comment` posts findings as inline PR comments; `--fix` applies them. |
+| `/ship` | Local command | Yes | Commits, pushes, opens a PR, reviews it, fixes real problems, then watches CI and review comments until the PR is merged or closed. Never merges. Only a human can start it, by typing it. |
+| `/steward` | Local command | Yes | Like `/ship` without the initial review: watches an existing PR. |
+| `/security-review`, `/simplify` | Local commands | Yes | Security review of the branch; cleanup suggestions applied to changed code. |
+| `/code-review ultra` | Cloud review started locally | Billed separately | Multi-agent review in the cloud; user-triggered only. |
+| Claude GitHub Actions (`anthropics/claude-code-action`) | Hosted (GitHub Actions) | Yes | Authenticates with a subscription token (`claude setup-token` → secret `CLAUDE_CODE_OAUTH_TOKEN`). Answers `@claude` mentions; can also review on every PR. Uses Pro usage and GitHub Actions minutes. Needs repo admin. |
+| Claude Code Review (GitHub App) | Hosted | **No** (Team/Enterprise) | Automatic or `@claude review` PR reviews; billed per token as usage credits to the organization. |
+| Claude Approvals (`.claude/approvals.yml`) | Hosted | **No** (Team/Enterprise, no ZDR) | Adds a "Claude Approvals" check with per-path rules. On other plans it posts nothing. |
+
+## Workflows compared
+
+- **A. Manual + `/code-review`.** Claude implements in the session and opens the PR with `gh`.
+  The human runs `/code-review` on the PR, decides which findings to accept, and Claude fixes them.
+- **B. `/ship`.** Claude implements in the session; the human types `/ship`, which handles
+  commit, push, PR, self-review, fixes and CI monitoring.
+- **C. GitHub Action (optional).** `@claude` mentioned on a PR as a hosted, second-opinion reviewer.
+
+Planned: M1 = A, M2 = B, M3 = A, M4 = B, M5 = decided after comparing.
+
+## Entry template
+
+```md
+### N. <milestone or task>: <date>
+- Workflow:
+- Task assigned:
+- What Claude identified or implemented:
+- Corrections needed:
+- Human intervention:
+- Result:
+```
+
+---
+
+### 0. Environment and capability check: 2026-11-30
+
+- **Workflow:** none (setup, done interactively in a Claude Code session).
+- **Task assigned:** check Claude capabilities on Pro, GitHub CLI availability and authentication.
+- **What Claude identified or implemented:**
+  - Hosted Code Review and Claude Approvals need Team/Enterprise; the GitHub Action works on Pro.
+  - `gh` was not installed and winget was unavailable. Claude installed the official portable
+    build (v2.106.0, SHA-256 verified against the release checksums) to
+    `%LOCALAPPDATA%\Programs\gh` and added it to the user PATH.
+  - The GitHub MCP connector in the session failed to authenticate; `gh` is used instead.
+- **Corrections needed:** none.
+- **Human intervention:** `gh auth login` must be run by the human (interactive browser login).
+- **Result:** local tooling ready; GitHub access pending login.
+
+### 1. Milestone 1, project foundation: 2026-11-30
+
+- **Workflow:** A (manual + `/code-review`).
+- **Task assigned:** scaffold the app, Tailwind setup, folder structure, dashboard layout,
+  linting, Vitest, CI and project docs, with tests from the start.
+- **What Claude implemented:**
+  - Next.js 16.4.6 scaffold committed untouched as the base of `main`.
+  - Design tokens, layout shell (desktop sidebar, mobile top bar and tab bar, skip link),
+    Today page layout with a client-only date header, placeholder Habits and Progress pages.
+  - `src/lib/dates.ts` (local-time `DateKey` helpers, greeting) and nav helpers, with 35 tests.
+    Tests run in `America/Sao_Paulo` so a UTC date bug would fail them.
+  - GitHub Actions CI (lint, typecheck, test, build), PR template, `CLAUDE.md`, `docs/plan.md`.
+- **Corrections needed during implementation:**
+  - `vitest@5` refused to install next to the scaffold's `@types/node@^20`; fixed by aligning
+    `@types/node` with the Node 22 runtime instead of forcing the install.
+  - Headless Edge screenshots looked cut off on mobile; measured the viewport (492 px minimum,
+    not an app bug) and re-checked inside a 390 px iframe.
+- **Human intervention:** pending (PR review with `/code-review`).
+- **Result:** pending.
