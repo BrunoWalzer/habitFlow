@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isNavItemActive } from "./nav-items";
+import { isNavItemActive } from "./navigation";
 
 describe("isNavItemActive", () => {
   it("marks Today active only on the root path", () => {

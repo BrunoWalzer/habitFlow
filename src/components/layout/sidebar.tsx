@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandMark } from "./brand-mark";
-import { isNavItemActive, NAV_ITEMS } from "./nav-items";
+import { isNavItemActive } from "@/lib/navigation";
+import { NAV_ITEMS } from "./nav-items";
 
 export function Sidebar() {
   const pathname = usePathname();

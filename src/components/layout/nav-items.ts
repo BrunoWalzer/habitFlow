@@ -11,9 +11,3 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/habits", label: "Habits", icon: ListChecks },
   { href: "/progress", label: "Progress", icon: ChartColumn },
 ];
-
-/** The root item is active only on "/", other items on their whole subtree. */
-export function isNavItemActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
-}
